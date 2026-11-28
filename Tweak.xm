@@ -136,10 +136,10 @@ inline BOOL flexAlreadyLoaded() {
     if (needsGesture && !isFLEXWindow && !isStatusBar) {
         [windowsWithGestures addObject:self];
 
-        // Add 3-finger long-press gesture for apps without a status bar
+        // Add 4-finger long-press gesture
         UILongPressGestureRecognizer *tap = [[UILongPressGestureRecognizer alloc] initWithTarget:manager action:show];
         tap.minimumPressDuration = .5;
-        tap.numberOfTouchesRequired = 3;
+        tap.numberOfTouchesRequired = 4;
 
         [self addGestureRecognizer:tap];
     }
