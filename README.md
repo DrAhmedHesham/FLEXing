@@ -1,64 +1,109 @@
+<div align="center">
+
 # FLEXing
 
-FLEXing is a small tweak that loads the [FLEX](https://github.com/FLEXTool/FLEX) explorer into every app and gives you a gesture to open it.
+**Open FLEX in any app. Edit what's on screen. Keep it that way.**
 
-This is my fork of [PoomSmart/FLEXing](https://github.com/PoomSmart/FLEXing) (originally by Tanner Bennett). I use FLEX a lot on React Native apps, and a few things kept getting in the way, so I changed them. Everything below was built and tested on a rootless jailbreak, iOS 16.5, iPhone 14 Pro Max.
+[![Release](https://img.shields.io/github/v/release/DrAhmedHesham/FLEXing?style=flat-square&color=4c1)](https://github.com/DrAhmedHesham/FLEXing/releases/latest)
+![iOS](https://img.shields.io/badge/iOS-15%2B-black?style=flat-square&logo=apple)
+![Rootless](https://img.shields.io/badge/jailbreak-rootless-blue?style=flat-square)
+![Tested](https://img.shields.io/badge/tested-iOS%2016.5-success?style=flat-square)
+![Theos](https://img.shields.io/badge/built%20with-Theos-orange?style=flat-square)
+![License](https://img.shields.io/badge/license-BSD-lightgrey?style=flat-square)
 
-## What's different in this fork
+</div>
 
-### Opening FLEX
+---
 
-- **4-finger long press** (0.5s) instead of 3. Three fingers kept colliding with other gestures.
-- **No status bar trigger.** Both the legacy `UIStatusBarWindow` hook and the iOS 13+ path (where SpringBoard catches the long press on `SBMainDisplaySceneLayoutStatusBarView` and forwards it to the app through `UIStatusBarManager`) are gone. I was opening FLEX by accident far too often.
+FLEXing loads the [FLEX](https://github.com/FLEXTool/FLEX) explorer into every app on your device and gives you a gesture to bring it up. This fork of [PoomSmart/FLEXing](https://github.com/PoomSmart/FLEXing), originally by Tanner Bennett, is tuned for poking at real apps, React Native ones especially. You can change any text you see without digging through the object explorer, and the change stays after the app restarts.
 
-### Edit button
+## Highlights
 
-There's a new **edit** button in the FLEX toolbar, right after **move**. Select a view, tap edit, and you get a text box pre-filled with whatever that view is showing. Change it and hit Set, and the screen updates right away. No more digging through the object explorer for a `text` property.
-
-How it applies the change depends on what you selected:
-
-- **UIKit** (`UILabel`, `UITextField`, `UITextView`, `UIButton`): the text is set directly. The new string keeps the attributes of the first character, so font, colour and kerning carry over.
-- **React Native** (`RCTTextView` on Paper, `RCTParagraphComponentView` on Fabric): these draw their text from data owned by JS, so setting anything on the view is pointless because the next render wipes it. Instead, FLEXing wraps the class's `-drawRect:` so the original text stops drawing, and lays a `UILabel` on top with the same attributes.
-
-React Native text boxes usually hug their content, and their frame comes from Yoga, which we can't change from native code. So the overlay grows past the view's bounds instead. To pick the direction, it looks at where the box sits inside the nearest wider ancestor: centred, pinned right or pinned left. A centred balance grows from the middle, and a right-aligned price in a list grows to the left, roughly what the app would do itself. It only shrinks the font if the text would run off the screen.
-
-If FLEX selects a container, edit finds the first view inside it that has text. Selecting the overlay later edits the original view again.
-
-The toolbar tops out at 5 items in FLEX (`-[FLEXExplorerToolbar setToolbarItems:]` trims anything past that). FLEX itself isn't modified, so the 6th button is added from FLEXing by writing the `_toolbarItems` ivar directly and adding the button view by hand.
-
-### Tap selects the text
-
-In select mode, FLEX normally picks the deepest view in the last branch under your finger. On React Native screens that's almost always a transparent, full-screen `RCTView` from the navigator or a gesture wrapper, and you'd have to swipe through the stack to reach the label. FLEXing now hooks `-viewForSelectionAtPoint:` to pick the top-most view under the tap that actually shows text. It maps button title labels and text field internals back to their control. Swiping on the description bar still steps through every layer if you want a container.
-
-### Remembered edits
-
-The edit dialog has a few options:
-
-| Option | What it does |
+| | |
 | --- | --- |
-| **Set (until app closes)** | Lives in memory only. Gone on relaunch. |
-| **Remember Here** | Keeps your text in that spot whatever the app puts there, even when the real value changes. |
-| **Remember Wherever "…" Appears** | Swaps that exact string anywhere in the app. Once the real value changes, it stops matching. |
-| **Restore Original** | Undoes the edit and deletes any rule that matches this view. |
-| **Forget All Remembered Edits (N)** | Clears every rule for the current app. |
+| ✋ **Four-finger hold** | Hold four fingers on the screen for half a second and FLEX opens. Nothing on the status bar, so you won't open it by accident. |
+| ✏️ **Edit button** | Select any text and tap **edit** in the toolbar. Type, hit Set, done. |
+| 🎯 **Tap goes to the text** | In select mode, a tap lands on the text under your finger, not the invisible containers piled on top of it. |
+| 💾 **Remembered edits** | Pin an edit to a spot or to a string, and it's applied again every time the app launches. |
+| ⚛️ **React Native aware** | Works on `RCTTextView` (Paper) and `RCTParagraphComponentView` (Fabric) as well as plain UIKit. |
 
-Rules are stored per app in the app's own container, at `Library/Preferences/com.pantsthief.flexing.edits.plist` (an `NSUserDefaults` suite). Sandboxed apps can write there without any special entitlements, and deleting the app deletes its rules.
+## Install
 
-A few implementation details, in case you're poking at the code:
+Grab the latest `.deb` from [**Releases**](https://github.com/DrAhmedHesham/FLEXing/releases/latest) and open it in Sileo or Zebra, or run:
 
-- **Spot keys** are built from the view's path up to the window: `ClassName[index among same-class siblings]` at each level, or `#testID` if a view sets `accessibilityIdentifier`. UIKit's own layers (`UI*` and `_UI*`) are ignored when comparing. During launch, react-native-screens briefly wraps the screen in a `_UIParallaxDimmingView`, and without this the key never matched on relaunch.
-- **React Native text** is checked on every draw by the same `-drawRect:` wrapper, so edits stay applied when prices refresh or a screen re-renders. The text views also get rechecked after `didMoveToWindow`, `layoutSubviews` and `setCenter:`, because a spot can start matching after the layout settles without the text redrawing.
-- **UILabels** are covered by hooks on `setText:`, `setAttributedText:` and `didMoveToWindow`. All three do nothing unless the current app has at least one rule.
+```sh
+dpkg -i com.pantsthief.flexing_1.5.2_iphoneos-arm64.deb
+```
+
+The package already includes `libFLEX.dylib`, so you don't need anything else. If you have another FLEX activator installed (FLEXall, FLEXible, and so on), remove it first.
+
+## Using it
+
+1. Hold **four fingers** on the screen to open FLEX.
+2. Tap **select**, then tap the text you want to change.
+3. Tap **edit** and type the new value.
+4. Choose how long the edit should last:
+
+| Option | Lasts | Good for |
+| --- | --- | --- |
+| **Set (until app closes)** | This session | Quick screenshots and layout checks |
+| **Remember Here** | Every launch | A spot whose value changes, like a balance |
+| **Remember Wherever "…" Appears** | Every launch | Replacing one exact string throughout the app |
+| **Restore Original** | | Undoing an edit and deleting its rule |
+| **Forget All Remembered Edits** | | Starting fresh in the current app |
+
+The small text under the dialog's title tells you what's active on that view: remembered in this spot, remembered for this text, or edited until the app closes.
+
+> [!NOTE]
+> Edits are purely visual. They change what your device draws, not what the app stores or sends.
+
+## Under the hood
+
+<details>
+<summary><b>How React Native text is edited</b></summary>
+
+<br>
+
+React Native text views draw from data owned by JS, so setting text on the view gets wiped on the next render. FLEXing wraps the class's `-drawRect:` so the original stops drawing, then places a `UILabel` on top with the first character's attributes (font, colour, kerning, paragraph style).
+
+These views hug their content, and their frame comes from Yoga. So the overlay grows past the view's bounds, in a direction based on where the box sits in its nearest wider ancestor: centred, pinned right or pinned left. A centred balance grows from the middle, and a right-aligned price grows to the left. The font only shrinks if the text would run off screen.
+
+UIKit text (`UILabel`, `UITextField`, `UITextView`, `UIButton`) is simpler: the new string is set directly, using the existing attributes.
+
+</details>
+
+<details>
+<summary><b>How remembered edits are matched</b></summary>
+
+<br>
+
+Rules are saved per app in that app's own container at `Library/Preferences/com.pantsthief.flexing.edits.plist` (an `NSUserDefaults` suite). That location needs no extra entitlements, and deleting the app deletes its rules.
+
+- **Spot rules** key a view by its path to the window. Each level is `ClassName[index among same-class siblings]`, or `#testID` when a view has an `accessibilityIdentifier`. UIKit's own layers (`UI*` and `_UI*`) are ignored when comparing, because react-native-screens briefly wraps screens in a `_UIParallaxDimmingView` during launch and the key would never match otherwise.
+- **String rules** match the exact text the app tries to show.
+- React Native text is evaluated on every draw, and rechecked after `didMoveToWindow`, `layoutSubviews` and `setCenter:`. That's how a spot can start matching once the layout settles, even if the text never redraws.
+- `UILabel`s are covered by `setText:`, `setAttributedText:` and `didMoveToWindow` hooks, which do nothing in apps with no rules.
 
 Remembering is offered for React Native text and `UILabel`. Buttons and text fields only get Set.
 
-Everything is cosmetic. It changes what your phone draws, not what the app stores or sends, so the real value is still the real value everywhere else.
+</details>
 
-The editing code lives in [`Editing.xm`](Editing.xm). It's started from `%ctor` in `Tweak.xm` once libFLEX is loaded.
+<details>
+<summary><b>How the toolbar and selection are changed</b></summary>
 
-## Building
+<br>
 
-You need [Theos](https://theos.dev) and an iOS SDK in `$THEOS/sdks`. The Makefile targets rootless, `arm64` and `arm64e`, with iOS 15.0 as the minimum.
+- FLEX caps the toolbar at five items: `-[FLEXExplorerToolbar setToolbarItems:]` trims anything past that. FLEX itself isn't modified, so the **edit** button is added from FLEXing by writing the `_toolbarItems` ivar directly and adding the button view by hand.
+- By default, FLEX selects the deepest view in the last branch under the tap. On React Native screens that's almost always a transparent full-screen `RCTView`. `-viewForSelectionAtPoint:` is hooked to pick the top-most view that shows text, and button title labels and text-field internals map back to their control. Swiping the description bar still steps through every layer.
+- Status bar activation is gone completely. That covers the legacy `UIStatusBarWindow` hook and the iOS 13+ path, where SpringBoard catches the press on `SBMainDisplaySceneLayoutStatusBarView` and forwards it to the app through `UIStatusBarManager`.
+
+</details>
+
+The editing code lives in [`Editing.xm`](Editing.xm). `Tweak.xm` starts it from its `%ctor` once libFLEX is loaded.
+
+## Building from source
+
+You'll need [Theos](https://theos.dev) and an iOS SDK in `$THEOS/sdks`. The Makefile targets rootless, `arm64` and `arm64e`, with iOS 15.0 as the minimum.
 
 ```sh
 git clone --recursive https://github.com/DrAhmedHesham/FLEXing.git
@@ -66,23 +111,30 @@ cd FLEXing
 make package FINALPACKAGE=1
 ```
 
-The package bundles `FLEXing.dylib` and `libFLEX.dylib` (built from the `libflex/FLEX` submodule) into `/var/jb/Library/MobileSubstrate/DynamicLibraries`.
-
-To install straight to a phone over USB:
+To install straight to a device over USB:
 
 ```sh
 iproxy 2222 22 &
 make install THEOS_DEVICE_IP=localhost THEOS_DEVICE_PORT=2222 THEOS_DEVICE_USER=root
 ```
 
-FLEX doesn't load in Snapchat on purpose. That check is still there from upstream.
+The package installs `FLEXing.dylib` and `libFLEX.dylib` (built from the `libflex/FLEX` submodule) into `/var/jb/Library/MobileSubstrate/DynamicLibraries`. FLEX deliberately isn't loaded in Snapchat, a check carried over from upstream.
+
+## Compatibility
+
+| | |
+| --- | --- |
+| Jailbreak | Rootless (`/var/jb`) |
+| Tested on | iOS 16.5, iPhone 14 Pro Max |
+| Minimum | iOS 15.0 |
+| Architectures | arm64, arm64e |
 
 ## Credits
 
-- [Tanner Bennett](https://github.com/NSExceptional) for FLEXing and FLEX
-- [PoomSmart](https://github.com/PoomSmart) for maintaining the rootless version this fork is based on
-- [DGh0st/FLEXall](https://github.com/DGh0st/FLEXall) for the original iOS 13 status bar approach (removed here, but credit where it's due)
+- [**Tanner Bennett**](https://github.com/NSExceptional), author of FLEXing and FLEX
+- [**PoomSmart**](https://github.com/PoomSmart), who maintains the rootless version this fork is based on
+- [**DGh0st/FLEXall**](https://github.com/DGh0st/FLEXall), for the original iOS 13 status bar approach
 
 ## License
 
-BSD, same as upstream FLEXing and FLEX.
+BSD, same as upstream FLEXing and FLEX. See [`Licenses`](Licenses).
