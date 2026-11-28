@@ -19,13 +19,27 @@ FLEXing loads the [FLEX](https://github.com/FLEXTool/FLEX) explorer into every a
 
 ## Highlights
 
-| | |
-| --- | --- |
-| ✋ **Four-finger hold** | Hold four fingers on the screen for half a second and FLEX opens. Nothing on the status bar, so you won't open it by accident. |
-| ✏️ **Edit button** | Select any text and tap **edit** in the toolbar. Type, hit Set, done. |
-| 🎯 **Tap goes to the text** | In select mode, a tap lands on the text under your finger, not the invisible containers piled on top of it. |
-| 💾 **Remembered edits** | Pin an edit to a spot or to a string, and it's applied again every time the app launches. |
-| ⚛️ **React Native aware** | Works on `RCTTextView` (Paper) and `RCTParagraphComponentView` (Fabric) as well as plain UIKit. |
+- **Four-finger hold.** Hold four fingers on the screen for half a second and FLEX opens.
+- **Edit button.** Select any text, tap **edit** in the toolbar, type, and hit Set.
+- **Tap goes to the text.** In select mode, a tap lands on the text under your finger, not on the invisible containers piled on top of it.
+- **Remembered edits.** Pin an edit to a spot or to a string, and it's applied again every time the app launches.
+- **React Native aware.** Works on `RCTTextView` (Paper) and `RCTParagraphComponentView` (Fabric), as well as plain UIKit.
+
+## What's different in this fork
+
+Compared to [upstream](https://github.com/PoomSmart/FLEXing), this fork changes how FLEX opens and adds a way to edit text from FLEX:
+
+| | Upstream FLEXing | This fork |
+| --- | --- | --- |
+| Gesture | 3-finger long press | 4-finger long press |
+| Status bar | Long press opens FLEX | Removed, so no accidental opens |
+| Editing text | Find the view in the object explorer, then its `text` property | **edit** button in the toolbar, one tap |
+| React Native text | Can't be edited (the next render overwrites it) | Edited through an overlay that survives re-renders |
+| Selecting a view | Deepest view under the tap, often a transparent container | Top-most view that shows text |
+| After relaunch | Every change is lost | Edits can be remembered per spot or per string |
+| Toolbar | 5 items | 6 items (adds **edit** after **move**) |
+
+FLEX itself (the `libflex/FLEX` submodule) is untouched. All of the above lives in FLEXing's own hooks, so FLEX can still be updated on its own.
 
 ## Install
 
