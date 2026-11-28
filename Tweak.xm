@@ -28,6 +28,8 @@ static id (*FLXGetManager)();
 static SEL (*FLXRevealSEL)();
 static Class (*FLXWindowClass)();
 
+extern void FLEXingInitEditing(void);
+
 /// This isn't perfect, but works for most cases as intended
 inline bool isLikelyUIProcess() {
     NSString *executablePath = NSProcessInfo.processInfo.arguments[0];
@@ -114,6 +116,7 @@ inline BOOL flexAlreadyLoaded() {
 
             windowsWithGestures = [NSHashTable weakObjectsHashTable];
             initialized = YES;
+            FLEXingInitEditing();
         }
     }
 }
@@ -136,7 +139,7 @@ inline BOOL flexAlreadyLoaded() {
     if (needsGesture && !isFLEXWindow && !isStatusBar) {
         [windowsWithGestures addObject:self];
 
-        // Add 4-finger long-press gesture
+        // Add 4-finger long-press gesture (status bar activation removed)
         UILongPressGestureRecognizer *tap = [[UILongPressGestureRecognizer alloc] initWithTarget:manager action:show];
         tap.minimumPressDuration = .5;
         tap.numberOfTouchesRequired = 4;

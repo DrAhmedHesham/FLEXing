@@ -11,7 +11,7 @@ include $(THEOS)/makefiles/common.mk
 
 TWEAK_NAME = FLEXing
 $(TWEAK_NAME)_GENERATOR = internal
-$(TWEAK_NAME)_FILES = Tweak.xm SpringBoard.xm
+$(TWEAK_NAME)_FILES = Tweak.xm SpringBoard.xm Editing.xm
 $(TWEAK_NAME)_CFLAGS += -fobjc-arc -w
 
 include $(THEOS_MAKE_PATH)/tweak.mk
